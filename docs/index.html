@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhysicsForge — Particle Lab</title>
+<meta name="description" content="Launch a shockwave through a million particles. Race JavaScript against scalar C++ WebAssembly and SIMD in a live physics sandbox.">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand row"><img src="logo.svg" width="36" height="36" alt="">PhysicsForge</div><span class="lab">PARTICLE LAB</span>
+  <div class="flex"></div>
+  <button id="help" class="link" aria-label="How it works"><i data-icon="info"></i><span>How it works</span></button>
+  <a class="link" href="https://github.com/PrashantBe/physicsforge" aria-label="GitHub" target="_blank" rel="noopener"><i data-icon="github"></i><span>GitHub</span></a>
+  <button id="race" class="primary" disabled><i data-icon="bolt"></i>Run benchmark</button>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <div class="layout">
+    <section id="stage" aria-label="Interactive simulation">
+      <canvas id="field" aria-label="Drag to apply the selected force. Double-click for a shockwave."></canvas>
+      <div id="halo"></div>
+      <div id="cursor" hidden></div>
+      <div class="scene row">
+        <div class="picker row"><i data-icon="galaxy"></i>
+        <select id="scene" aria-label="Particle scene">
+          <option value="galaxy">Spiral galaxy</option>
+          <option value="binary">Binary stars</option>
+          <option value="wave">Plasma wave</option>
+          <option value="nova">Supernova</option>
+          <option value="knot">Orbital knot</option>
+        </select><i data-icon="down"></i></div>
+        <div class="flex"></div>
+        <div class="status row"><span id="live">LIVE</span><span id="fps">— FPS</span></div>
+      </div>
+      <div id="loading">Initializing engines…</div>
+      <div class="controls row">
+        <div class="toolbox row">
+          <button id="play" title="Pause or play (Space)" aria-label="Pause"><i data-icon="pause"></i></button>
+          <button id="step" title="Advance one step (.)" aria-label="Advance one step"><i data-icon="step"></i></button>
+          <button id="restart" title="Restart scene (R)" aria-label="Restart scene"><i data-icon="restart"></i></button>
+        </div>
+        <button class="shock" id="shock" title="Shockwave (B)"><i data-icon="burst"></i>Shockwave</button>
+        <div class="flex"></div>
+        <span id="hint">Drag to attract</span>
+        <div class="toolbox row zoom">
+          <button id="out" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button>
+          <button id="level" aria-label="Reset zoom" title="Reset zoom">1.0×</button>
+          <button id="in" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button>
+        </div>
+        <button id="snapshot" aria-label="Save PNG" title="Save simulation as PNG"><i data-icon="snapshot"></i></button>
+        <button id="full" aria-label="Fullscreen" title="Fullscreen (F)"><i data-icon="full"></i></button>
+      </div>
+    </section>
+    <section class="panel settings">
+      <div class="row heading"><h2>Simulation</h2><div class="flex"></div><button id="reset" class="link"><i data-icon="restart"></i>Reset</button></div>
+      <div class="tune">
+        <div class="row"><label for="particles">Particles</label><output id="total" for="particles">250,000</output></div>
+        <input id="particles" type="range" min="10000" max="1000000" step="10000" value="250000">
+        <div class="counts row">
+          <button data-n="10000">10K</button><button data-n="100000">100K</button><button data-n="250000">250K</button><button data-n="500000">500K</button><button data-n="1000000">1M</button>
+        </div>
+      </div>
+      <div class="force"><span>Pointer force</span>
+        <div class="modes row" role="group" aria-label="Pointer force">
+          <button data-mode="attract" aria-pressed="true"><i data-icon="attract"></i>Attract</button>
+          <button data-mode="repel" aria-pressed="false"><i data-icon="repel"></i>Repel</button>
+          <button data-mode="vortex" aria-pressed="false"><i data-icon="vortex"></i>Vortex</button>
+        </div>
+      </div>
+      <div class="slider"><div class="row"><label for="strength">Force strength</label><output for="strength" id="strengthVal"></output></div><input id="strength" type="range" min="0" max="300" step="5" value="120"></div>
+      <div class="slider"><div class="row"><label for="drag">Damping</label><output for="drag" id="dragVal"></output></div><input id="drag" type="range" min="10" max="150" step="5" value="45"></div>
+      <div class="slider"><div class="row"><label for="trail">Trail length</label><output for="trail" id="trailVal"></output></div><input id="trail" type="range" min="0" max="95" value="64"></div>
+      <div class="colors row"><span>Palette</span><div class="flex"></div><div id="swatches" class="row" role="group" aria-label="Palette"></div></div>
+    </section>
+  </div>
+  <div class="row compare"><h2>Live comparison</h2><span class="small" id="measure">Physics time per step</span><div class="flex"></div><span id="verified" class="row"><i data-icon="check"></i><span>Checking engines</span></span></div>
+  <section id="cards" aria-label="Engine timings"></section>
+  <footer class="row"><select id="renderer" aria-label="Renderer" title="Switch renderer"><option>WebGL 2</option><option>Canvas 2D</option></select><span id="meta"></span><div class="flex"></div><button class="link" id="clear"><i data-icon="restart"></i>Reset stats</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="title"><div class="row heading"><h2 id="title"></h2><div class="flex"></div><button id="close" aria-label="Close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<template id="guide">
+  <p>Drag anywhere in the field to pull, push or spin particles. Double-click to blast a local shockwave. Scroll to zoom, or use the controls below the scene.</p>
+  <h3>One simulation, three engines</h3>
+  <p>Each particle has a spring pulling it toward a moving target. The pointer adds a softened force and damping removes velocity. Each engine receives identical inputs at a fixed 1/60-second step. The scenes are stylized force fields.</p>
+  <p>JavaScript uses 32-bit float rounding. Both C++ builds use WebAssembly. SIMD updates four particles at once. All three run sequentially in a worker, taking turns going first. We compare positions and velocities on a rotating sample every step and on every particle at steps 1, 60, 120 and so on.</p>
+  <h3>How to read the numbers</h3>
+  <p>Cards show mean physics time over the last 60 steps and speed relative to JavaScript. An orange line appears on a chart if a sample crosses the 16.67 ms budget for one 60 Hz step. Display FPS includes all three simulations, checks, data transfer and rendering. Slow devices run in slow motion. Try Canvas 2D in the footer if graphics acceleration is unavailable.</p>
+  <p>Run a repeatable benchmark to compare engines on a scripted drag path. Sweep the particle counts to find each engine’s largest tested workload under 16.67 ms. Only simulation time is measured.</p>
+  <h3>Keyboard</h3>
+  <p>Space plays or pauses. Period advances one step. B sends a shockwave, R restarts and F toggles fullscreen. Keys 1–3 select a pointer force.</p>
+</template>
+<script src="render.js"></script><script src="app.js"></script>
+</body></html>
